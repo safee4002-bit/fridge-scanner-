@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fridge Scanner & Recipe Suggester</title>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/babel-standalone@7.22.5/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState } = React;
+
+    // Sample recipe dataset (replace with RecipeNLG or API later)
+    const recipes = [
+      { id: 1, name: "Tomato Pasta", ingredients: ["tomato", "pasta", "cheese"], instructions: "Boil pasta, mix with tomato sauce, top with cheese." },
+      { id: 2, name: "Veggie Stir Fry", ingredients: ["carrot", "broccoli", "soy sauce"], instructions: "Stir-fry veggies, add soy sauce, serve hot." },
+      { id: 3, name: "Cheese Omelette", ingredients: ["egg", "cheese"], instructions: "Whisk eggs, cook in pan, add cheese, fold and serve." },
+    ];
+
+    function App() {
+      const [items, setItems] = useState([]);
+      const [newItem, setNewItem] = useState("");
+      const [dietFilter, setDietFilter] = useState("all");
+
+      // Add item to inventory
+      const addItem = () => {
+        if (newItem.trim()) {
+          setItems([...items, { name: newItem.trim().toLowerCase(), expiry: null }]);
+          setNewItem("");
+        }
+      };
+
+      // Remove item from inventory
+      const removeItem = (index) => {
+        setItems(items.filter((_, i) => i !== index));
+      };
+
+      // Find matching recipes
+      const getRecipes = () => {
+        return recipes.filter(recipe =>
+          recipe.ingredients.every(ing => items.some(item => item.name.includes(ing)))
+        );
+      };
+
+      // Generate shopping list (items not in inventory but in recipes)
+      const getShoppingList = () => {
+        const allRecipeIngredients = recipes.flatMap(recipe => recipe.ingredients);
+        return [...new Set(allRecipeIngredients.filter(ing => !items.some(item => item.name.includes(ing))))];
+      };
+
+      return (
+        <div className="max-w-2xl mx-auto p-4">
+          <h1 className="text-3xl font-bold text-center mb-4">Fridge Scanner & Recipe Suggester</h1>
+
+          {/* Input Section */}
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold">Add Fridge Item</h2>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newItem}
+                onChange={(e) => setNewItem(e.target.value)}
+                placeholder="Enter item (e.g., tomato)"
+                className="border p-2 rounded w-full"
+              />
+              <button
+                onClick={addItem}
+                className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+              >
+                Add
+              </button>
+            </div>
+          </div>
+
+          {/* Dietary Filter */}
+          <div className="mb-4">
+            <label className="mr-2">Dietary Preference:</label>
+            <select
+              value={dietFilter}
+              onChange={(e) => setDietFilter(e.target.value)}
+              className="border p-2 rounded"
+            >
+              <option value="all">All</option>
+              <option value="vegan">Vegan</option>
+              <option value="low-carb">Low-Carb</option>
+            </select>
+          </div>
+
+          {/* Inventory List */}
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold">Your Fridge</h2>
+            {items.length === 0 ? (
+              <p className="text-gray-500">No items added yet.</p>
+            ) : (
+              <ul className="list-disc pl-5">
+                {items.map((item, index) => (
+                  <li key={index} className="flex justify-between items-center">
+                    {item.name}
+                    <button
+                      onClick={() => removeItem(index)}
+                      className="text-red-500 hover:text-red-700"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Recipe Suggestions */}
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold">Recipe Suggestions</h2>
+            {getRecipes().length === 0 ? (
+              <p className="text-gray-500">No recipes match your ingredients.</p>
+            ) : (
+              <ul className="space-y-2">
+                {getRecipes().map(recipe => (
+                  <li key={recipe.id} className="border p-2 rounded">
+                    <h3 className="font-bold">{recipe.name}</h3>
+                    <p>Ingredients: {recipe.ingredients.join(", ")}</p>
+                    <p>{recipe.instructions}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Shopping List */}
+          <div>
+            <h2 className="text-xl font-semibold">Shopping List</h2>
+            {getShoppingList().length === 0 ? (
+              <p className="text-gray-500">No items needed.</p>
+            ) : (
+              <ul className="list-disc pl-5">
+                {getShoppingList().map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Render the app
+    ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>
